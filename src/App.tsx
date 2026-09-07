@@ -10,7 +10,6 @@ import {
   History,
   Plus,
   Settings2,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react'
@@ -108,6 +107,7 @@ export default function App() {
   const helpDialog = useRef<HTMLDialogElement>(null)
   const clearDialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const ratesDialog = useRef<HTMLDialogElement>(null)
   let result: Calculation | null = null
   let error = ''
   try {
@@ -286,8 +286,7 @@ export default function App() {
           <div className="workspace">
             <section className="calculator-panel" aria-label="金額の入力">
               <div className="panel-heading">
-                <span className="step">01</span>
-                <h2>もとの金額</h2>
+                <h2>金額・計算式</h2>
                 <span className="unit-label">JPY / 日本円</span>
               </div>
               <div className={`amount-field ${error ? 'invalid' : ''}`}>
@@ -296,7 +295,7 @@ export default function App() {
                   ref={input}
                   id="amount"
                   aria-label="金額または計算式"
-                  inputMode="decimal"
+                  inputMode="none"
                   placeholder="0"
                   autoComplete="off"
                   maxLength={200}
@@ -327,6 +326,66 @@ export default function App() {
                   </>
                 )}
               </div>
+              <section
+                className="result-summary"
+                aria-label="3つの計算結果"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <div className="result-card">
+                  <h2>計算結果</h2>
+                  <p>
+                    <span>¥</span>
+                    <strong data-testid="amount-result">
+                      {result ? money(result.amount) : '—'}
+                    </strong>
+                  </p>
+                  <small>
+                    {settings.taxIncluded ? '入力は税込み' : '税・手数料なし'}
+                  </small>
+                </div>
+                <div className="result-card">
+                  <h2>
+                    税込み <span>TAX</span>
+                  </h2>
+                  <p>
+                    <span>¥</span>
+                    <strong data-testid="tax-result">
+                      {result ? money(result.subtotal) : '—'}
+                    </strong>
+                  </p>
+                  <small>
+                    {settings.taxIncluded ? '内税' : '税'} ¥
+                    {result ? money(result.tax) : '—'}
+                  </small>
+                </div>
+                <div className="result-card card-total">
+                  <h2>カード払い</h2>
+                  <p>
+                    <span>¥</span>
+                    <strong data-testid="total">
+                      {result ? money(result.total) : '—'}
+                    </strong>
+                  </p>
+                  <small>手数料 ¥{result ? money(result.fee) : '—'}</small>
+                </div>
+              </section>
+              <button
+                className="rate-summary"
+                onClick={() => ratesDialog.current?.showModal()}
+                aria-label="税率・手数料の条件を変更"
+              >
+                <span>
+                  TAX <b>{settings.tax || '—'}%</b>
+                </span>
+                <span>
+                  カード <b>{settings.fee || '—'}%</b>
+                  {settings.feeMode === 'grossup' && <em>逆算</em>}
+                </span>
+                <span className="rate-edit">
+                  変更 <Settings2 size={14} />
+                </span>
+              </button>
               <div className="keypad">
                 {[
                   'AC',
@@ -366,109 +425,39 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <div className="charges-heading">
-                <span className="step">02</span>
-                <h2>プラスするもの</h2>
+              <div className="save-row">
+                <label className="note-label" htmlFor="note">
+                  ちょっとメモ <span>任意</span>
+                </label>
+                <input
+                  id="note"
+                  className="note-input"
+                  placeholder="メモを追加（任意）"
+                  maxLength={80}
+                  value={note}
+                  onChange={(event) => {
+                    setNote(event.target.value)
+                    setSaved(false)
+                  }}
+                />
                 <button
-                  className="icon-button small"
-                  aria-label="計算方法について"
-                  onClick={() => helpDialog.current?.showModal()}
+                  className="save-button"
+                  disabled={!result || !expression.trim() || saved}
+                  onClick={save}
                 >
-                  <CircleHelp size={17} />
+                  {saved ? <Check size={19} /> : <ArrowDownToLine size={19} />}
+                  {saved ? '保存しました' : 'この計算を保存'}
+                  {!saved && (
+                    <span className="button-plus" aria-hidden="true">
+                      ＋
+                    </span>
+                  )}
                 </button>
               </div>
-              <div className="charge-row">
-                <div>
-                  <label htmlFor="tax">
-                    税率 <span>TAX</span>
-                  </label>
-                  <div className="presets">
-                    {['0', '8', '10'].map((value) => (
-                      <button
-                        key={value}
-                        className={settings.tax === value ? 'selected' : ''}
-                        onClick={() => update('tax', value)}
-                      >
-                        {value}%
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="rate-input">
-                  <input
-                    id="tax"
-                    aria-label="税率"
-                    type="text"
-                    inputMode="decimal"
-                    maxLength={6}
-                    value={settings.tax}
-                    onChange={(event) => update('tax', event.target.value)}
-                  />
-                  <span>%</span>
-                </div>
-              </div>
-              <label className="switch-row">
-                <span>入力金額はすでに税込み</span>
-                <input
-                  type="checkbox"
-                  checked={settings.taxIncluded}
-                  onChange={(event) =>
-                    update('taxIncluded', event.target.checked)
-                  }
-                />
-                <span className="switch" />
-              </label>
-              <div className="charge-row fee-row">
-                <div>
-                  <label htmlFor="fee">
-                    カード手数料 <span>CARD FEE</span>
-                  </label>
-                  <p>税込み金額に対して計算</p>
-                </div>
-                <div className="rate-input">
-                  <input
-                    id="fee"
-                    aria-label="カード手数料率"
-                    type="text"
-                    inputMode="decimal"
-                    maxLength={6}
-                    value={settings.fee}
-                    onChange={(event) => update('fee', event.target.value)}
-                  />
-                  <span>%</span>
-                </div>
-              </div>
-              <div className="select-wrap">
-                <label htmlFor="fee-mode">計算方法</label>
-                <select
-                  id="fee-mode"
-                  value={settings.feeMode}
-                  onChange={(event) =>
-                    update('feeMode', event.target.value as Settings['feeMode'])
-                  }
-                >
-                  <option value="add">手数料を上乗せ</option>
-                  <option value="grossup">受取額から逆算</option>
-                </select>
-                <ChevronDown size={15} />
-              </div>
-            </section>
-            <aside className="result-column">
-              <section id="receipt" className="receipt" aria-label="計算結果">
-                <div className="receipt-top">
-                  <span className="eyebrow">YOUR TOTAL</span>
-                  <span className="receipt-symbol" aria-hidden="true">
-                    ✳
-                  </span>
-                </div>
-                <p className="total-label">ぜんぶ込みの金額</p>
-                <div className="total" aria-live="polite" aria-atomic="true">
-                  <span>¥</span>
-                  <strong data-testid="total">
-                    {result ? money(result.total) : '—'}
-                  </strong>
-                </div>
-                <div className="receipt-divider" />
+              <details id="receipt" className="receipt-details">
+                <summary>
+                  内訳と端数処理を見る <ChevronDown size={15} />
+                </summary>
                 <dl className="breakdown">
                   <div>
                     <dt>税抜き金額</dt>
@@ -496,49 +485,8 @@ export default function App() {
                     ? '逆算手数料は1円未満切り上げ'
                     : `1円未満は${{ floor: '切り捨て', round: '四捨五入', ceil: '切り上げ' }[settings.rounding]}`}
                 </p>
-                <div className="receipt-divider" />
-                <label className="note-label" htmlFor="note">
-                  ちょっとメモ <span>任意</span>
-                </label>
-                <input
-                  id="note"
-                  className="note-input"
-                  placeholder="ランチ、お買いもの、見積もり…"
-                  maxLength={80}
-                  value={note}
-                  onChange={(event) => {
-                    setNote(event.target.value)
-                    setSaved(false)
-                  }}
-                />
-                <button
-                  className="save-button"
-                  disabled={!result || !expression.trim() || saved}
-                  onClick={save}
-                >
-                  {saved ? <Check size={19} /> : <ArrowDownToLine size={19} />}
-                  {saved ? '保存しました' : 'この計算を保存'}
-                  {!saved && (
-                    <span className="button-plus" aria-hidden="true">
-                      ＋
-                    </span>
-                  )}
-                </button>
-                <p className="save-caption">
-                  あとで「保存した計算」から見返せます
-                </p>
-              </section>
-              <div className="little-note">
-                <Sparkles size={18} />
-                <p>
-                  数字はきっちり。見た目は気分で。
-                  <br />
-                  <button onClick={() => dialog.current?.showModal()}>
-                    設定から着せ替える <ArrowUpRight size={13} />
-                  </button>
-                </p>
-              </div>
-            </aside>
+              </details>
+            </section>
           </div>
         ) : (
           <section className="history-panel">
@@ -666,6 +614,107 @@ export default function App() {
           </button>
         </footer>
       </main>
+      <dialog ref={ratesDialog} className="rates-dialog" aria-label="計算条件">
+        <div className="dialog-heading">
+          <h2>計算条件</h2>
+          <button
+            className="icon-button"
+            aria-label="計算条件を閉じる"
+            onClick={() => ratesDialog.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="charges-heading">
+          <h2>税金とカード手数料</h2>
+          <button
+            className="icon-button small"
+            aria-label="計算方法について"
+            onClick={() => helpDialog.current?.showModal()}
+          >
+            <CircleHelp size={17} />
+          </button>
+        </div>
+        <div className="charge-row">
+          <div>
+            <label htmlFor="tax">
+              税率 <span>TAX</span>
+            </label>
+            <div className="presets">
+              {['0', '8', '10'].map((value) => (
+                <button
+                  key={value}
+                  className={settings.tax === value ? 'selected' : ''}
+                  onClick={() => update('tax', value)}
+                >
+                  {value}%
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="rate-input">
+            <input
+              id="tax"
+              aria-label="税率"
+              type="text"
+              inputMode="decimal"
+              maxLength={6}
+              value={settings.tax}
+              onChange={(event) => update('tax', event.target.value)}
+            />
+            <span>%</span>
+          </div>
+        </div>
+        <label className="switch-row">
+          <span>入力金額はすでに税込み</span>
+          <input
+            type="checkbox"
+            checked={settings.taxIncluded}
+            onChange={(event) => update('taxIncluded', event.target.checked)}
+          />
+          <span className="switch" />
+        </label>
+        <div className="charge-row fee-row">
+          <div>
+            <label htmlFor="fee">
+              カード手数料 <span>CARD FEE</span>
+            </label>
+            <p>税込み金額に対して計算</p>
+          </div>
+          <div className="rate-input">
+            <input
+              id="fee"
+              aria-label="カード手数料率"
+              type="text"
+              inputMode="decimal"
+              maxLength={6}
+              value={settings.fee}
+              onChange={(event) => update('fee', event.target.value)}
+            />
+            <span>%</span>
+          </div>
+        </div>
+        <div className="select-wrap">
+          <label htmlFor="fee-mode">計算方法</label>
+          <select
+            id="fee-mode"
+            value={settings.feeMode}
+            onChange={(event) =>
+              update('feeMode', event.target.value as Settings['feeMode'])
+            }
+          >
+            <option value="add">手数料を上乗せ</option>
+            <option value="grossup">受取額から逆算</option>
+          </select>
+          <ChevronDown size={15} />
+        </div>
+        <button
+          className="save-button"
+          onClick={() => ratesDialog.current?.close()}
+        >
+          条件を反映 <Check size={17} />
+        </button>
+      </dialog>
       <dialog ref={dialog} className="settings-dialog">
         <div className="dialog-heading">
           <div>
@@ -776,27 +825,6 @@ export default function App() {
           </button>
         </div>
       </dialog>
-      {tab === 'calculator' && (
-        <div className="mobile-total-bar">
-          <div>
-            <span>ぜんぶ込み</span>
-            <strong>¥{result ? money(result.total) : '—'}</strong>
-          </div>
-          <button
-            onClick={() =>
-              document.getElementById('receipt')?.scrollIntoView({
-                behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
-                  .matches
-                  ? 'instant'
-                  : 'smooth',
-                block: 'start',
-              })
-            }
-          >
-            明細を見る <ChevronDown size={16} />
-          </button>
-        </div>
-      )}
       <div className="toast" role="status">
         {message}
       </div>

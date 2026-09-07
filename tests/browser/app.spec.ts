@@ -22,10 +22,14 @@ test('calculator, saved receipt and restoring conditions', async ({ page }) => {
   await expect(
     page.getByRole('textbox', { name: '金額または計算式' }),
   ).toHaveValue('10000')
+  await page.getByRole('button', { name: '税率・手数料の条件を変更' }).click()
   await page.getByLabel('入力金額はすでに税込み').check()
+  await page.getByRole('button', { name: '条件を反映' }).click()
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('11000')
   await expect(page.getByTestId('total')).toHaveText('11,385')
+  await page.getByRole('button', { name: '税率・手数料の条件を変更' }).click()
   await page.getByLabel('計算方法', { exact: true }).selectOption('grossup')
+  await page.getByRole('button', { name: '条件を反映' }).click()
   await expect(page.getByTestId('total')).toHaveText('11,399')
 })
 
@@ -142,4 +146,89 @@ test('corrupted and unavailable storage do not break calculation', async ({
   )
   await page.getByRole('button', { name: '保存した計算' }).click()
   await expect(page.getByText('¥11,385', { exact: true })).toBeVisible()
+})
+
+test('three amounts update together, including tax-inclusive and fee-free input', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page
+    .getByRole('textbox', { name: '金額または計算式' })
+    .fill('8000+2000')
+  await expect(page.getByTestId('amount-result')).toHaveText('10,000')
+  await expect(page.getByTestId('tax-result')).toHaveText('11,000')
+  await expect(page.getByTestId('total')).toHaveText('11,385')
+  await page.getByRole('button', { name: '税率・手数料の条件を変更' }).click()
+  await page.getByLabel('入力金額はすでに税込み').check()
+  await page.getByLabel('カード手数料率').fill('0')
+  await page.getByRole('button', { name: '条件を反映' }).click()
+  await expect(page.getByTestId('amount-result')).toHaveText('10,000')
+  await expect(page.getByTestId('tax-result')).toHaveText('10,000')
+  await expect(page.getByTestId('total')).toHaveText('10,000')
+  await expect(page.getByText('入力は税込み', { exact: true })).toBeVisible()
+  await page.getByText('内訳と端数処理を見る', { exact: false }).click()
+  await expect(page.locator('.breakdown')).toBeVisible()
+  await page.getByRole('textbox', { name: '金額または計算式' }).fill('1/0')
+  for (const id of ['amount-result', 'tax-result', 'total'])
+    await expect(page.getByTestId(id)).toHaveText('—')
+})
+
+test('phone layout keeps results and keypad together with touch-sized keys', async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 375, height: 667 },
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    await page.getByRole('textbox', { name: '金額または計算式' }).fill('10000')
+    await expect(
+      page.getByRole('textbox', { name: '金額または計算式' }),
+    ).toHaveAttribute('inputmode', 'none')
+    for (const id of ['amount-result', 'tax-result', 'total'])
+      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 })
+    const keys = page.locator('.keypad button')
+    for (const bounds of await keys.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { width, height } = element.getBoundingClientRect()
+        return { width, height }
+      }),
+    )) {
+      expect(bounds.width).toBeGreaterThanOrEqual(44)
+      expect(bounds.height).toBeGreaterThanOrEqual(44)
+    }
+    if (viewport.height >= 667) {
+      await expect(
+        page.getByRole('button', { name: 'この計算を保存', exact: true }),
+      ).toBeInViewport({ ratio: 1 })
+      await expect(
+        page.getByRole('button', { name: '+', exact: true }),
+      ).toBeInViewport({ ratio: 1 })
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+    await page.screenshot({
+      path: `test-results/${test.info().project.name}-compact-${viewport.width}.png`,
+    })
+    await page
+      .getByRole('textbox', { name: '金額または計算式' })
+      .fill('999999999999')
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+    for (const id of ['amount-result', 'tax-result', 'total']) {
+      expect(
+        await page
+          .getByTestId(id)
+          .evaluate((element) => element.scrollWidth <= element.clientWidth),
+      ).toBe(true)
+    }
+  }
 })

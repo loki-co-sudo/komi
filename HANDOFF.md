@@ -4,6 +4,7 @@
 
 - React / TypeScript / Vite PWA named komi.
 - Decimal.js calculation engine, tax-exclusive/inclusive input, fee addition and gross-up, selectable rounding.
+- Compact phone-first single-column calculator. Input result, tax-inclusive subtotal, and card-payment total appear together above the keypad. Tax/fee conditions open in a dialog; the receipt breakdown is collapsed by default.
 - Three visual themes, latest 50 saved receipts with notes, restore/delete actions, guarded localStorage access.
 - SVG source and generated PNG/maskable icons, production service worker, Vercel configuration, GitHub Actions CI.
 
@@ -13,8 +14,9 @@
 - TypeScript check and production build: passed.
 - Oxlint: passed without findings.
 - Prettier check: passed.
-- Browser E2E: 10 passed across mobile and desktop Chromium. Covers calculation, saved history after reload, themes/settings, deletion, corrupt/unavailable storage, manifest assets, offline reload.
-- Screenshots of normal desktop and cute/weird mobile themes inspected. Mobile bottom total bar added and E2E rerun successfully.
+- Browser E2E: 14 passed across mobile and desktop Chromium. Covers calculation, saved history after reload, themes/settings, deletion, corrupt/unavailable storage, manifest assets, offline reload, three simultaneous results, and compact viewport/touch-target checks.
+- Latest screenshots inspected at 375x667 and 320x568 plus the cute theme. At 375x667, all three results, keypad, and save action fit in the viewport. Tests also cover 390x844, keys at least 44x44 CSS pixels, and large totals without horizontal overflow. On 320x568, saving may require a short scroll.
+- The previous fixed bottom total bar and large mobile introduction were removed. The amount input uses inputmode=none to avoid an overlapping software keyboard; the on-screen keypad, physical keyboard, and paste remain available.
 - npm dependency audit during installation: 0 vulnerabilities.
 
 Initial environment obstacles: sandbox could not fetch npm packages or launch the test server. Installation and browser tests were run with authorized escalation. The system Node binary lacks built-in TypeScript support; tests use tsx. Playwright's matching Chromium was installed. No tests are skipped.
