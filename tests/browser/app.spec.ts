@@ -6,6 +6,7 @@ test('calculator, saved receipt and restoring conditions', async ({ page }) => {
     page.getByRole('button', { name: 'この計算を保存', exact: true }),
   ).toBeDisabled()
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('10000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('11,385')
   await page.getByLabel('ちょっとメモ').fill('週末の買いもの')
   await page
@@ -26,6 +27,7 @@ test('calculator, saved receipt and restoring conditions', async ({ page }) => {
   await page.getByLabel('入力金額はすでに税込み').check()
   await page.getByRole('button', { name: '条件を反映' }).click()
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('11000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('11,385')
   await page.getByRole('button', { name: '税率・手数料の条件を変更' }).click()
   await page.getByLabel('計算方法', { exact: true }).selectOption('grossup')
@@ -40,14 +42,17 @@ test('keypad, error recovery, settings and all themes', async ({ page }) => {
   await expect(
     page.getByRole('textbox', { name: '金額または計算式' }),
   ).toHaveValue('100+200')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('341')
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('1/0')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('0では割れません')
   await expect(
     page.getByRole('button', { name: 'この計算を保存', exact: true }),
   ).toBeDisabled()
   await page.getByRole('button', { name: '入力をクリア' }).click()
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('10000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   for (const [name, theme] of [
     ['かわいい', 'cute'],
     ['へんなやつ', 'weird'],
@@ -80,6 +85,7 @@ test('keypad, error recovery, settings and all themes', async ({ page }) => {
 test('deletion with confirmation and empty history', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('50')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await page
     .getByRole('button', { name: 'この計算を保存', exact: true })
     .click()
@@ -120,6 +126,7 @@ test('install assets and offline reload', async ({ page, context }) => {
   await context.setOffline(true)
   await page.reload()
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('10000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('11,385')
   await expect(page.getByText('オフラインで利用中')).toBeVisible()
 })
@@ -137,6 +144,7 @@ test('corrupted and unavailable storage do not break calculation', async ({
   })
   await page.goto('/')
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('10000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await expect(page.getByTestId('total')).toHaveText('11,385')
   await page
     .getByRole('button', { name: 'この計算を保存', exact: true })
@@ -155,21 +163,24 @@ test('three amounts update together, including tax-inclusive and fee-free input'
   await page
     .getByRole('textbox', { name: '金額または計算式' })
     .fill('8000+2000')
-  await expect(page.getByTestId('amount-result')).toHaveText('10,000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
+  await expect(page.getByTestId('amount-result')).toHaveValue('10000')
   await expect(page.getByTestId('tax-result')).toHaveText('11,000')
   await expect(page.getByTestId('total')).toHaveText('11,385')
   await page.getByRole('button', { name: '税率・手数料の条件を変更' }).click()
   await page.getByLabel('入力金額はすでに税込み').check()
   await page.getByLabel('カード手数料率').fill('0')
   await page.getByRole('button', { name: '条件を反映' }).click()
-  await expect(page.getByTestId('amount-result')).toHaveText('10,000')
+  await expect(page.getByTestId('amount-result')).toHaveValue('10000')
   await expect(page.getByTestId('tax-result')).toHaveText('10,000')
   await expect(page.getByTestId('total')).toHaveText('10,000')
   await expect(page.getByText('入力は税込み', { exact: true })).toBeVisible()
   await page.getByText('内訳と端数処理を見る', { exact: false }).click()
   await expect(page.locator('.breakdown')).toBeVisible()
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('1/0')
-  for (const id of ['amount-result', 'tax-result', 'total'])
+  await page.getByRole('button', { name: '=', exact: true }).click()
+  await expect(page.getByTestId('amount-result')).toHaveValue('1/0')
+  for (const id of ['tax-result', 'total'])
     await expect(page.getByTestId(id)).toHaveText('—')
 })
 
@@ -184,6 +195,7 @@ test('phone layout keeps results and keypad together with touch-sized keys', asy
     await page.setViewportSize(viewport)
     await page.goto('/')
     await page.getByRole('textbox', { name: '金額または計算式' }).fill('10000')
+    await page.getByRole('button', { name: '=', exact: true }).click()
     await expect(
       page.getByRole('textbox', { name: '金額または計算式' }),
     ).toHaveAttribute('inputmode', 'none')
@@ -218,12 +230,14 @@ test('phone layout keeps results and keypad together with touch-sized keys', asy
     await page
       .getByRole('textbox', { name: '金額または計算式' })
       .fill('999999999999')
+    await page.getByRole('button', { name: '=', exact: true }).click()
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true)
-    for (const id of ['amount-result', 'tax-result', 'total']) {
+    await expect(page.getByTestId('amount-result')).toHaveValue('999999999999')
+    for (const id of ['tax-result', 'total']) {
       expect(
         await page
           .getByTestId(id)
@@ -238,6 +252,7 @@ test('temporary basket mixes untaxed and taxed amounts then switches to card', a
 }) => {
   await page.goto('/')
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('1000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await page
     .getByRole('button', { name: '一時保存に追加', exact: true })
     .click()
@@ -248,6 +263,7 @@ test('temporary basket mixes untaxed and taxed amounts then switches to card', a
     page.getByRole('textbox', { name: '金額または計算式' }),
   ).toHaveValue('')
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('2000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await page
     .getByRole('button', { name: '一時保存に追加', exact: true })
     .click()
@@ -277,7 +293,7 @@ test('temporary basket mixes untaxed and taxed amounts then switches to card', a
   ).toBeVisible()
 })
 
-test('distinct theme characters appear in the phone header and settings', async ({
+test('theme characters stay in the header and are absent from theme choices', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 })
@@ -288,7 +304,7 @@ test('distinct theme characters appear in the phone header and settings', async 
     ['weird', 'へんなやつ'],
   ]) {
     await page.getByRole('button', { name: '設定', exact: true }).click()
-    await expect(page.locator('.theme-options [data-character]')).toHaveCount(3)
+    await expect(page.locator('.theme-options [data-character]')).toHaveCount(0)
     await page.getByRole('button', { name, exact: false }).click()
     await page.getByRole('button', { name: 'この気分でいこう' }).click()
     await expect(
@@ -314,6 +330,7 @@ test('temporary storage failure preserves items in memory and displays notice', 
   })
   await page.goto('/')
   await page.getByRole('textbox', { name: '金額または計算式' }).fill('1000')
+  await page.getByRole('button', { name: '=', exact: true }).click()
   await page
     .getByRole('button', { name: '一時保存に追加', exact: true })
     .click()
@@ -323,4 +340,65 @@ test('temporary storage failure preserves items in memory and displays notice', 
   )
   await page.getByRole('button', { name: '合算を見る' }).click()
   await expect(page.getByTestId('basket-total')).toHaveText('¥1,000')
+})
+
+test('equals confirms the formula, digits restart and operators continue from the result', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const display = page.getByRole('textbox', { name: '金額または計算式' })
+  await display.fill('100+200')
+  await expect(display).toHaveValue('100+200')
+  await expect(page.getByTestId('total')).toHaveText('—')
+  await expect(
+    page.getByRole('button', { name: 'この計算を保存', exact: true }),
+  ).toBeDisabled()
+  await expect(
+    page.getByRole('button', { name: '一時保存に追加', exact: true }),
+  ).toBeDisabled()
+  await page.getByRole('button', { name: '=', exact: true }).click()
+  await expect(display).toHaveValue('300')
+  await expect(page.getByTestId('tax-result')).toHaveText('330')
+  await expect(page.getByTestId('total')).toHaveText('341')
+  await page.getByRole('button', { name: '=', exact: true }).click()
+  await expect(display).toHaveValue('300')
+  await page.getByRole('button', { name: '×', exact: true }).click()
+  await page.getByRole('button', { name: '2', exact: true }).click()
+  await expect(display).toHaveValue('300×2')
+  await expect(page.getByTestId('tax-result')).toHaveText('—')
+  await page.getByRole('button', { name: '=', exact: true }).click()
+  await expect(display).toHaveValue('600')
+  await page.getByRole('button', { name: '7', exact: true }).click()
+  await expect(display).toHaveValue('7')
+  await display.press('Enter')
+  await expect(page.getByTestId('total')).toHaveText('7')
+  await display.press('+')
+  await display.press('3')
+  await display.press('=')
+  await expect(display).toHaveValue('10')
+  await display.press('2')
+  await expect(display).toHaveValue('2')
+  await display.press('Escape')
+  await expect(display).toHaveValue('')
+  await expect(page.getByTestId('total')).toHaveText('—')
+})
+
+test('saving a confirmed calculation preserves its original formula', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const display = page.getByRole('textbox', { name: '金額または計算式' })
+  await display.fill('(100+200)*2')
+  await display.press('Enter')
+  await expect(display).toHaveValue('600')
+  await page
+    .getByRole('button', { name: 'この計算を保存', exact: true })
+    .click()
+  await page.getByRole('button', { name: '保存した計算' }).click()
+  await expect(page.getByText('(100+200)*2', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'この条件でもう一度' }).click()
+  await expect(display).toHaveValue('(100+200)*2')
+  await expect(page.getByTestId('total')).toHaveText('—')
+  await display.press('Enter')
+  await expect(display).toHaveValue('600')
 })

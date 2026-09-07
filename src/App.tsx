@@ -101,6 +101,7 @@ export default function App() {
   )
   const [basket, setBasket] = useState(loadBasket)
   const [expression, setExpression] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
   const [note, setNote] = useState('')
   const [tab, setTab] = useState<'calculator' | 'history'>('calculator')
   const [message, setMessage] = useState('')
@@ -115,7 +116,7 @@ export default function App() {
   let result: Calculation | null = null
   let error = ''
   try {
-    result = calculate(expression || '0', settings)
+    if (confirmed && expression.trim()) result = calculate(expression, settings)
   } catch (e) {
     error = (e as Error).message
   }
@@ -188,10 +189,33 @@ export default function App() {
     persist([entry, ...history].slice(0, 50))
     setSaved(true)
   }
-  function key(value: string) {
+  function confirm() {
+    if (expression.trim()) setConfirmed(true)
+  }
+  function edit(value: string) {
+    setExpression(value)
+    setConfirmed(false)
     setSaved(false)
+  }
+  function key(value: string) {
+    if (value === '=') {
+      confirm()
+      return
+    }
     if (value === 'AC') {
-      setExpression('')
+      edit('')
+      return
+    }
+    if (confirmed && result) {
+      const next = /^[+\-×÷*/]$/.test(value)
+        ? String(result.amount) + value
+        : value === 'back'
+          ? String(result.amount).slice(0, -1)
+          : value
+      edit(next)
+      requestAnimationFrame(() =>
+        input.current?.setSelectionRange(next.length, next.length),
+      )
       return
     }
     const start = input.current?.selectionStart ?? expression.length
@@ -202,7 +226,7 @@ export default function App() {
           expression.slice(end)
         : expression.slice(0, start) + value + expression.slice(end)
     if (next.length > 200) return
-    setExpression(next)
+    edit(next)
     const caret =
       value === 'back'
         ? start === end
@@ -286,7 +310,7 @@ export default function App() {
           <div className="workspace">
             <section className="calculator-panel" aria-label="金額の入力">
               <div className="panel-heading">
-                <h2>金額・計算式</h2>
+                <h2>{result ? '計算結果' : '計算式'}</h2>
                 <span className="unit-label">JPY / 日本円</span>
               </div>
               <div className={`amount-field ${error ? 'invalid' : ''}`}>
@@ -294,20 +318,34 @@ export default function App() {
                 <input
                   ref={input}
                   id="amount"
+                  data-testid="amount-result"
                   aria-label="金額または計算式"
                   inputMode="none"
                   placeholder="0"
                   autoComplete="off"
                   maxLength={200}
-                  value={expression}
-                  onChange={(event) => {
-                    setExpression(event.target.value)
-                    setSaved(false)
-                  }}
+                  value={result ? String(result.amount) : expression}
+                  onChange={(event) => edit(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
+                    if (
+                      event.nativeEvent.isComposing ||
+                      event.ctrlKey ||
+                      event.metaKey ||
+                      event.altKey
+                    )
+                      return
+                    if (event.key === 'Enter' || event.key === '=') {
                       event.preventDefault()
-                      save()
+                      confirm()
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault()
+                      key('AC')
+                    } else if (event.key === 'Backspace') {
+                      event.preventDefault()
+                      key('back')
+                    } else if (/^[0-9.+\-*/()]$/.test(event.key)) {
+                      event.preventDefault()
+                      key(event.key)
                     }
                   }}
                 />
@@ -317,33 +355,25 @@ export default function App() {
                   <span role="alert">{error}</span>
                 ) : (
                   <>
-                    <span>四則演算もOK</span>
                     <span>
-                      {expression
-                        ? `= ¥${money(result?.amount ?? 0)}`
-                        : '例：1200 + 800'}
+                      {result
+                        ? settings.taxIncluded
+                          ? '入力は税込み'
+                          : '税・手数料なし'
+                        : '＝で計算する'}
+                    </span>
+                    <span className="original-expression">
+                      {result ? `${expression} =` : '四則演算・括弧もOK'}
                     </span>
                   </>
                 )}
               </div>
               <section
                 className="result-summary"
-                aria-label="3つの計算結果"
+                aria-label="税込みとカード払いの金額"
                 aria-live="polite"
                 aria-atomic="true"
               >
-                <div className="result-card">
-                  <h2>計算結果</h2>
-                  <p>
-                    <span>¥</span>
-                    <strong data-testid="amount-result">
-                      {result ? money(result.amount) : '—'}
-                    </strong>
-                  </p>
-                  <small>
-                    {settings.taxIncluded ? '入力は税込み' : '税・手数料なし'}
-                  </small>
-                </div>
                 <div className="result-card">
                   <h2>
                     税込み <span>TAX</span>
@@ -391,27 +421,27 @@ export default function App() {
                   'AC',
                   '(',
                   ')',
-                  'back',
+                  '÷',
                   '7',
                   '8',
                   '9',
-                  '÷',
+                  '×',
                   '4',
                   '5',
                   '6',
-                  '×',
+                  '−',
                   '1',
                   '2',
                   '3',
-                  '−',
-                  '0',
-                  '00',
-                  '.',
                   '+',
+                  'back',
+                  '0',
+                  '.',
+                  '=',
                 ].map((value) => (
                   <button
                     key={value}
-                    className={`${['÷', '×', '−', '+'].includes(value) ? 'operator' : ''} ${['AC', '(', ')', 'back'].includes(value) ? 'utility' : ''}`}
+                    className={`${value === '=' ? 'equals' : ''} ${['÷', '×', '−', '+'].includes(value) ? 'operator' : ''} ${['AC', '(', ')', 'back'].includes(value) ? 'utility' : ''}`}
                     aria-label={
                       value === 'back'
                         ? '1文字削除'
@@ -468,7 +498,7 @@ export default function App() {
                 note={note}
                 settings={settings}
                 onAdded={() => {
-                  setExpression('')
+                  edit('')
                   setNote('')
                   setSaved(false)
                 }}
@@ -599,7 +629,7 @@ export default function App() {
                     <button
                       className="text-button reuse"
                       onClick={() => {
-                        setExpression(entry.expression)
+                        edit(entry.expression)
                         changeSettings(entry.settings)
                         setNote(entry.note)
                         setSaved(false)
@@ -758,7 +788,6 @@ export default function App() {
               className={`theme-option ${theme === item.id ? 'selected' : ''}`}
               onClick={() => changeTheme(item.id)}
             >
-              <Character theme={item.id} />
               <strong>{item.name}</strong>
               <small>{item.caption}</small>
               {theme === item.id && <Check size={15} />}

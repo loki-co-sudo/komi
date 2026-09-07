@@ -241,7 +241,7 @@ h2 {
 }
 .result-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin-top: 8px;
 }
@@ -1161,4 +1161,26 @@ summary {
     width: 56px;
     height: 56px;
   }
+}
+
+.original-expression {
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+.keypad button.equals {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 25px;
+}
+.keypad button.equals:hover {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+.theme-option {
+  min-height: 92px;
+  justify-content: center;
+  padding: 22px 8px 16px;
 }
