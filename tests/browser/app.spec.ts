@@ -61,7 +61,7 @@ test('keypad, error recovery, settings and all themes', async ({ page }) => {
     await page.getByRole('button', { name: '設定', exact: true }).click()
     await page.getByRole('button', { name, exact: false }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-    await page.getByRole('button', { name: 'この気分でいこう' }).click()
+    await page.getByRole('button', { name: '完了' }).click()
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -75,7 +75,7 @@ test('keypad, error recovery, settings and all themes', async ({ page }) => {
   await page.getByRole('button', { name: '設定', exact: true }).click()
   await page.getByLabel('丸め方').selectOption('ceil')
   await page.getByRole('button', { name: 'かわいい', exact: false }).click()
-  await page.getByRole('button', { name: 'この気分でいこう' }).click()
+  await page.getByRole('button', { name: '完了' }).click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'cute')
   await page.getByRole('button', { name: '設定', exact: true }).click()
@@ -100,12 +100,12 @@ test('deletion with confirmation and empty history', async ({ page }) => {
     .getByRole('button', { name: 'すべて削除する', exact: true })
     .click()
   await expect(
-    page.getByRole('heading', { name: 'あとで見返したい金額を、ここに。' }),
+    page.getByRole('heading', { name: '保存した計算はありません' }),
   ).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: '保存した計算' }).click()
   await expect(
-    page.getByRole('heading', { name: 'あとで見返したい金額を、ここに。' }),
+    page.getByRole('heading', { name: '保存した計算はありません' }),
   ).toBeVisible()
 })
 
@@ -306,7 +306,7 @@ test('theme characters stay in the header and are absent from theme choices', as
     await page.getByRole('button', { name: '設定', exact: true }).click()
     await expect(page.locator('.theme-options [data-character]')).toHaveCount(0)
     await page.getByRole('button', { name, exact: false }).click()
-    await page.getByRole('button', { name: 'この気分でいこう' }).click()
+    await page.getByRole('button', { name: '完了' }).click()
     await expect(
       page.locator(`.header [data-character="${theme}"]`),
     ).toBeInViewport({ ratio: 1 })

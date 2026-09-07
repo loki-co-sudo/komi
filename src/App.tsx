@@ -17,6 +17,7 @@ import { calculate, defaultSettings } from './calculator'
 import type { Calculation, Settings } from './calculator'
 import { readStored, writeStored } from './storage'
 import Basket from './Basket'
+import ShareReceipt from './ShareReceipt'
 import Character from './Character'
 import { loadBasket, storeBasket } from './basket'
 import './App.css'
@@ -247,10 +248,12 @@ export default function App() {
           </span>
         </a>
         <div className="header-actions">
-          <span className="local-badge">
-            <i />
-            {offline ? 'オフラインで利用中' : 'あなたの端末だけに保存'}
-          </span>
+          {offline && (
+            <span className="local-badge">
+              <i />
+              オフラインで利用中
+            </span>
+          )}
           <button
             className="character-button"
             aria-label="設定"
@@ -262,34 +265,6 @@ export default function App() {
         </div>
       </header>
       <main>
-        <section className="intro">
-          <div>
-            <p className="eyebrow">A LITTLE EXTRA, ALL INCLUDED.</p>
-            <h1>
-              {theme === 'weird' ? (
-                <>
-                  地球の支払い、
-                  <br className="mobile-break" />
-                  ぜんぶ込み。
-                </>
-              ) : (
-                <>
-                  お支払い、
-                  <br className="mobile-break" />
-                  ぜんぶ込みで。
-                </>
-              )}
-            </h1>
-            <p className="intro-copy">
-              税金も、カード手数料も。
-              <br className="mobile-break" />
-              最後に払う金額を、すっきり。
-            </p>
-          </div>
-          <div className="intro-character">
-            <Character theme={theme} />
-          </div>
-        </section>
         <nav className="tabs" aria-label="画面切り替え">
           <button
             className={tab === 'calculator' ? 'active' : ''}
@@ -311,7 +286,6 @@ export default function App() {
             <section className="calculator-panel" aria-label="金額の入力">
               <div className="panel-heading">
                 <h2>{result ? '計算結果' : '計算式'}</h2>
-                <span className="unit-label">JPY / 日本円</span>
               </div>
               <div className={`amount-field ${error ? 'invalid' : ''}`}>
                 <span>¥</span>
@@ -350,24 +324,15 @@ export default function App() {
                   }}
                 />
               </div>
-              <div className="amount-caption">
-                {error ? (
-                  <span role="alert">{error}</span>
-                ) : (
-                  <>
-                    <span>
-                      {result
-                        ? settings.taxIncluded
-                          ? '入力は税込み'
-                          : '税・手数料なし'
-                        : '＝で計算する'}
-                    </span>
-                    <span className="original-expression">
-                      {result ? `${expression} =` : '四則演算・括弧もOK'}
-                    </span>
-                  </>
-                )}
-              </div>
+              {(error || (result && settings.taxIncluded)) && (
+                <div className="amount-caption">
+                  {error ? (
+                    <span role="alert">{error}</span>
+                  ) : (
+                    <span>入力は税込み</span>
+                  )}
+                </div>
+              )}
               <section
                 className="result-summary"
                 aria-label="税込みとカード払いの金額"
@@ -542,7 +507,6 @@ export default function App() {
             <div className="history-heading">
               <div>
                 <h2>保存した計算</h2>
-                <p>最近の50件を、この端末に。</p>
               </div>
               {history.length > 0 && (
                 <button
@@ -557,12 +521,7 @@ export default function App() {
             {history.length === 0 ? (
               <div className="empty">
                 <Clock3 size={40} strokeWidth={1} />
-                <h3>あとで見返したい金額を、ここに。</h3>
-                <p>
-                  計算結果の「この計算を保存」を押すと
-                  <br />
-                  メモと明細を一緒に残せます。
-                </p>
+                <h3>保存した計算はありません</h3>
                 <button
                   className="save-button"
                   onClick={() => setTab('calculator')}
@@ -626,18 +585,21 @@ export default function App() {
                         }
                       </p>
                     </details>
-                    <button
-                      className="text-button reuse"
-                      onClick={() => {
-                        edit(entry.expression)
-                        changeSettings(entry.settings)
-                        setNote(entry.note)
-                        setSaved(false)
-                        setTab('calculator')
-                      }}
-                    >
-                      この条件でもう一度 <ArrowUpRight size={15} />
-                    </button>
+                    <div className="history-actions">
+                      <ShareReceipt entry={entry} />
+                      <button
+                        className="text-button reuse"
+                        onClick={() => {
+                          edit(entry.expression)
+                          changeSettings(entry.settings)
+                          setNote(entry.note)
+                          setSaved(false)
+                          setTab('calculator')
+                        }}
+                      >
+                        この条件でもう一度 <ArrowUpRight size={15} />
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -645,9 +607,6 @@ export default function App() {
           </section>
         )}
         <footer>
-          <span>
-            komi. <span className="footer-tag">暮らしに、ちいさな計算機。</span>
-          </span>
           <button
             className="text-button"
             onClick={async () => {
@@ -767,8 +726,7 @@ export default function App() {
       <dialog ref={dialog} className="settings-dialog">
         <div className="dialog-heading">
           <div>
-            <p className="eyebrow">MAKE IT YOURS</p>
-            <h2>ちょうどいい、あなたのkomi。</h2>
+            <h2>設定</h2>
           </div>
           <button
             className="icon-button"
@@ -778,7 +736,7 @@ export default function App() {
             <X size={20} />
           </button>
         </div>
-        <h3>見た目の気分</h3>
+        <h3>テーマ</h3>
         <div className="theme-options">
           {themes.map((item) => (
             <button
@@ -789,7 +747,6 @@ export default function App() {
               onClick={() => changeTheme(item.id)}
             >
               <strong>{item.name}</strong>
-              <small>{item.caption}</small>
               {theme === item.id && <Check size={15} />}
             </button>
           ))}
@@ -817,7 +774,7 @@ export default function App() {
           逆算の手数料は、受取額が不足しないよう常に切り上げます。
         </p>
         <button className="save-button" onClick={() => dialog.current?.close()}>
-          この気分でいこう <Check size={17} />
+          完了 <Check size={17} />
         </button>
       </dialog>
       <dialog ref={helpDialog}>

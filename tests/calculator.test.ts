@@ -146,3 +146,24 @@ test('temporary basket validates stored data and rejects oversized sums', async 
     /金額が大きすぎます/,
   )
 })
+
+test('share text preserves included tax and gross-up rounding', async () => {
+  const { receiptText } = await import('../src/share.ts')
+  const settings = {
+    ...defaultSettings,
+    taxIncluded: true,
+    feeMode: 'grossup' as const,
+    rounding: 'floor' as const,
+  }
+  const text = receiptText({
+    note: '',
+    expression: '11000',
+    settings,
+    result: calculate('11000', settings),
+  })
+  assert.match(text, /^計算の明細\n/)
+  assert.match(text, /計算結果: ¥11,000（税込み入力）/)
+  assert.match(text, /税抜き金額: ¥10,000/)
+  assert.match(text, /カード払い: ¥11,399/)
+  assert.match(text, /逆算手数料は切り上げ/)
+})

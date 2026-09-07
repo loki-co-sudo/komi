@@ -1184,3 +1184,36 @@ summary {
   justify-content: center;
   padding: 22px 8px 16px;
 }
+
+.history-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.share-button {
+  color: var(--accent);
+}
+.share-dialog textarea {
+  width: 100%;
+  min-height: 240px;
+  max-height: 45dvh;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--key);
+  color: var(--ink);
+  padding: 12px;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 14px;
+}
+.share-dialog [role='status']:empty {
+  display: none;
+}
+footer {
+  justify-content: flex-end;
+}
+.theme-option {
+  min-height: 64px;
+}
