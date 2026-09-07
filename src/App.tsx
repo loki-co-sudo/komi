@@ -16,6 +16,9 @@ import {
 import { calculate, defaultSettings } from './calculator'
 import type { Calculation, Settings } from './calculator'
 import { readStored, writeStored } from './storage'
+import Basket from './Basket'
+import Character from './Character'
+import { loadBasket, storeBasket } from './basket'
 import './App.css'
 
 type Theme = 'normal' | 'cute' | 'weird'
@@ -96,6 +99,7 @@ export default function App() {
   const [history, setHistory] = useState(() =>
     readStored('komi-history', [] as Entry[], isHistory),
   )
+  const [basket, setBasket] = useState(loadBasket)
   const [expression, setExpression] = useState('')
   const [note, setNote] = useState('')
   const [tab, setTab] = useState<'calculator' | 'history'>('calculator')
@@ -224,11 +228,12 @@ export default function App() {
             {offline ? 'オフラインで利用中' : 'あなたの端末だけに保存'}
           </span>
           <button
-            className="icon-button"
+            className="character-button"
             aria-label="設定"
             onClick={() => dialog.current?.showModal()}
           >
-            <Settings2 size={20} />
+            <Character theme={theme} />
+            <Settings2 className="character-gear" size={14} />
           </button>
         </div>
       </header>
@@ -257,13 +262,8 @@ export default function App() {
               最後に払う金額を、すっきり。
             </p>
           </div>
-          <div className="mascot" aria-hidden="true">
-            <div className="mascot-eyes">
-              <i />
-              <i />
-            </div>
-            <span>+</span>
-            <span className="mascot-spark">✳</span>
+          <div className="intro-character">
+            <Character theme={theme} />
           </div>
         </section>
         <nav className="tabs" aria-label="画面切り替え">
@@ -454,6 +454,25 @@ export default function App() {
                   )}
                 </button>
               </div>
+              <Basket
+                draft={basket}
+                onChange={(draft) => {
+                  setBasket(draft)
+                  if (!storeBasket(draft))
+                    setMessage(
+                      '一時保存はこの画面を開いている間だけ保持されます',
+                    )
+                }}
+                result={result}
+                expression={expression}
+                note={note}
+                settings={settings}
+                onAdded={() => {
+                  setExpression('')
+                  setNote('')
+                  setSaved(false)
+                }}
+              />
               <details id="receipt" className="receipt-details">
                 <summary>
                   内訳と端数処理を見る <ChevronDown size={15} />
@@ -739,7 +758,7 @@ export default function App() {
               className={`theme-option ${theme === item.id ? 'selected' : ''}`}
               onClick={() => changeTheme(item.id)}
             >
-              <span className="theme-face">{item.face}</span>
+              <Character theme={item.id} />
               <strong>{item.name}</strong>
               <small>{item.caption}</small>
               {theme === item.id && <Check size={15} />}

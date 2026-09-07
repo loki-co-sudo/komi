@@ -232,3 +232,95 @@ test('phone layout keeps results and keypad together with touch-sized keys', asy
     }
   }
 })
+
+test('temporary basket mixes untaxed and taxed amounts then switches to card', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('textbox', { name: '金額または計算式' }).fill('1000')
+  await page
+    .getByRole('button', { name: '一時保存に追加', exact: true })
+    .click()
+  await page.getByLabel('料金の名前（任意）').fill('席料')
+  await page.getByRole('radio', { name: '税を足さない' }).check()
+  await page.getByRole('button', { name: '追加して次の金額へ' }).click()
+  await expect(
+    page.getByRole('textbox', { name: '金額または計算式' }),
+  ).toHaveValue('')
+  await page.getByRole('textbox', { name: '金額または計算式' }).fill('2000')
+  await page
+    .getByRole('button', { name: '一時保存に追加', exact: true })
+    .click()
+  await page.getByLabel('料金の名前（任意）').fill('飲食')
+  await page.getByRole('radio', { name: '税込みで' }).check()
+  await page.getByRole('button', { name: '追加して次の金額へ' }).click()
+  await page.getByRole('button', { name: '合算を見る' }).click()
+  await expect(page.getByTestId('basket-total')).toHaveText('¥3,200')
+  await page.getByRole('radio', { name: 'カード払い', exact: true }).check()
+  await expect(page.getByTestId('basket-total')).toHaveText('¥3,312')
+  await page.getByLabel('合算のカード手数料率（%）').fill('5')
+  await expect(page.getByTestId('basket-total')).toHaveText('¥3,360')
+  await page.getByRole('button', { name: '計算に戻る', exact: true }).click()
+  await page.reload()
+  await page.getByRole('button', { name: '合算を見る' }).click()
+  await expect(page.getByTestId('basket-total')).toHaveText('¥3,360')
+  await page.getByRole('radio', { name: '現金・手数料なし' }).check()
+  await expect(page.getByTestId('basket-total')).toHaveText('¥3,200')
+  await page.getByRole('button', { name: '席料を一時保存から削除' }).click()
+  await expect(page.getByTestId('basket-total')).toHaveText('¥2,200')
+  await page.getByRole('button', { name: '一時保存を空にする' }).click()
+  await page
+    .getByRole('button', { name: '一時保存をすべて削除', exact: true })
+    .click()
+  await expect(
+    page.getByText('金額を計算して「一時保存に追加」から'),
+  ).toBeVisible()
+})
+
+test('distinct theme characters appear in the phone header and settings', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/')
+  for (const [theme, name] of [
+    ['normal', 'ふつう'],
+    ['cute', 'かわいい'],
+    ['weird', 'へんなやつ'],
+  ]) {
+    await page.getByRole('button', { name: '設定', exact: true }).click()
+    await expect(page.locator('.theme-options [data-character]')).toHaveCount(3)
+    await page.getByRole('button', { name, exact: false }).click()
+    await page.getByRole('button', { name: 'この気分でいこう' }).click()
+    await expect(
+      page.locator(`.header [data-character="${theme}"]`),
+    ).toBeInViewport({ ratio: 1 })
+    await page.screenshot({
+      path: `test-results/${test.info().project.name}-character-${theme}.png`,
+    })
+  }
+})
+
+test('temporary storage failure preserves items in memory and displays notice', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('komi-basket', 'invalid-json')
+    const original = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage)
+        throw new DOMException('quota exceeded', 'QuotaExceededError')
+      return original.call(this, key, value)
+    }
+  })
+  await page.goto('/')
+  await page.getByRole('textbox', { name: '金額または計算式' }).fill('1000')
+  await page
+    .getByRole('button', { name: '一時保存に追加', exact: true })
+    .click()
+  await page.getByRole('button', { name: '追加して次の金額へ' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    '一時保存はこの画面を開いている間だけ保持されます',
+  )
+  await page.getByRole('button', { name: '合算を見る' }).click()
+  await expect(page.getByTestId('basket-total')).toHaveText('¥1,000')
+})

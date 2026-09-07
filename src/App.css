@@ -957,3 +957,208 @@ summary {
     scroll-behavior: auto !important;
   }
 }
+
+.character {
+  width: 72px;
+  height: 72px;
+  display: block;
+  flex-shrink: 0;
+}
+.character-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 54px;
+  height: 54px;
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 16px;
+}
+.character-button .character {
+  width: 52px;
+  height: 52px;
+}
+.character-gear {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: var(--panel);
+  border-radius: 5px;
+  padding: 2px;
+  box-sizing: content-box;
+}
+.intro-character .character {
+  width: 88px;
+  height: 88px;
+}
+.theme-option .character {
+  width: 66px;
+  height: 66px;
+}
+.basket-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+.basket-tools > button {
+  min-height: 44px;
+  font-size: 11px;
+}
+.basket-tools > button:disabled {
+  opacity: 0.45;
+}
+.basket-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--soft);
+  padding: 8px 12px;
+}
+.basket-open span {
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 2px 7px;
+  border-radius: 12px;
+}
+.basket-choices,
+.basket-payment {
+  border: 0;
+  padding: 0;
+  margin: 18px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.basket-choices legend,
+.basket-payment legend {
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.basket-choices label,
+.basket-payment label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 8px;
+  font-size: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.basket-choices label:has(input:checked),
+.basket-payment label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.basket-choices input,
+.basket-payment input {
+  accent-color: var(--accent);
+}
+.basket-choices strong {
+  display: block;
+  font-size: 19px;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.basket-choices span {
+  min-width: 0;
+}
+.basket-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  margin: 14px 0;
+}
+.basket-label input {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 16px;
+}
+.basket-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.basket-items li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.basket-items li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.basket-items small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+  font-size: 10px;
+}
+.basket-items b {
+  max-width: 40%;
+  overflow-wrap: anywhere;
+}
+.basket-fee .select-wrap {
+  margin-bottom: 8px;
+}
+.basket-totals {
+  background: var(--receipt);
+  padding: 12px;
+  border-radius: 12px;
+}
+.basket-totals p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0;
+}
+.basket-totals b,
+.basket-grand strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.basket-grand {
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+}
+.basket-grand strong {
+  font-size: 26px;
+}
+.basket-empty {
+  text-align: center;
+  padding: 24px 0;
+}
+.basket-clear {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 12px 0;
+}
+@media (max-width: 360px) {
+  .local-badge {
+    font-size: 8px;
+  }
+  .header-actions {
+    gap: 3px;
+  }
+  .theme-option .character {
+    width: 56px;
+    height: 56px;
+  }
+}

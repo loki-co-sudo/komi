@@ -6,15 +6,17 @@
 - Decimal.js calculation engine, tax-exclusive/inclusive input, fee addition and gross-up, selectable rounding.
 - Compact phone-first single-column calculator. Input result, tax-inclusive subtotal, and card-payment total appear together above the keypad. Tax/fee conditions open in a dialog; the receipt breakdown is collapsed by default.
 - Three visual themes, latest 50 saved receipts with notes, restore/delete actions, guarded localStorage access.
+- Temporary basket: choose input amount or tax-inclusive subtotal per item, combine up to 50 fixed amounts, switch cash/card after combining. Fee is applied once to the sum; per-basket fee/mode/rounding controls. sessionStorage preserves reloads, with an in-memory fallback and warning on write failure.
+- Simplified geometric SVG characters: rounded calculator, round rabbit, one-eyed blob. Shared by header and theme picker. Character simplification follows the user request for the initial level of stylization.
 - SVG source and generated PNG/maskable icons, production service worker, Vercel configuration, GitHub Actions CI.
 
-## Verification (2026-09-07)
+## Verification (2026-09-08)
 
-- Unit tests: 7 passed.
+- Unit tests: 9 passed.
 - TypeScript check and production build: passed.
 - Oxlint: passed without findings.
 - Prettier check: passed.
-- Browser E2E: 14 passed across mobile and desktop Chromium. Covers calculation, saved history after reload, themes/settings, deletion, corrupt/unavailable storage, manifest assets, offline reload, three simultaneous results, and compact viewport/touch-target checks.
+- Browser E2E: 20 passed across mobile and desktop Chromium. Covers calculation, saved history after reload, themes/settings, deletion, corrupt/unavailable storage, manifest assets, offline reload, three simultaneous results, and compact viewport/touch-target checks.
 - Latest screenshots inspected at 375x667 and 320x568 plus the cute theme. At 375x667, all three results, keypad, and save action fit in the viewport. Tests also cover 390x844, keys at least 44x44 CSS pixels, and large totals without horizontal overflow. On 320x568, saving may require a short scroll.
 - The previous fixed bottom total bar and large mobile introduction were removed. The amount input uses inputmode=none to avoid an overlapping software keyboard; the on-screen keypad, physical keyboard, and paste remain available.
 - npm dependency audit during installation: 0 vulnerabilities.
@@ -23,9 +25,9 @@ Initial environment obstacles: sandbox could not fetch npm packages or launch th
 
 ## Deployment and remaining manual checks
 
-Vercel deployment is intentionally left to the owner, who plans to deploy there. Import the repository using Vite, build `npm run build`, output `dist`, no environment variables. Exact steps are in README.md.
+Vercel is linked through GitHub. The initial commit 8d27996 has a successful Production deployment recorded. Before pushing the basket change, commit 19cd72c still reported "Deployment rate limited — retry in 24 hours." Deployment-specific URL redirects to Vercel SSO, so its live UI was not inspected. Check the final pushed commit status separately from GitHub Actions; CI success does not imply a successful Vercel deployment.
 
-Real iPhone/Android home-screen installation and Vercel-hosted behavior have not been verified. Browser E2E uses Chromium device emulation, not physical devices. Histories are local to each browser/device.
+Real iPhone/Android home-screen installation and the newest Vercel-hosted UI have not been verified. Browser E2E uses Chromium device emulation, not physical devices. Histories are local to each browser/device.
 
 ## Useful commands
 
@@ -40,3 +42,5 @@ npm run test:e2e
 ```
 
 `npm run test:e2e` owns port 4178 for the duration of its run and does not reuse an existing server. Browser traces and screenshots are ignored under `test-results/`.
+
+Latest visual checks: simplified characters inspected on all three mobile themes; temporary basket card total and controls inspected at 375x667. The development server was restarted on http://127.0.0.1:5173/ for local review.
