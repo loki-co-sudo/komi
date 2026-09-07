@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local browser test artifacts and deployment state
+playwright-report/
+test-results/
+.vercel/
+.env
+.env.*
+!.env.example

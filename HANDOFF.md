@@ -1,0 +1,40 @@
+# Development handoff
+
+## Current implementation
+
+- React / TypeScript / Vite PWA named komi.
+- Decimal.js calculation engine, tax-exclusive/inclusive input, fee addition and gross-up, selectable rounding.
+- Three visual themes, latest 50 saved receipts with notes, restore/delete actions, guarded localStorage access.
+- SVG source and generated PNG/maskable icons, production service worker, Vercel configuration, GitHub Actions CI.
+
+## Verification (2026-09-07)
+
+- Unit tests: 7 passed.
+- TypeScript check and production build: passed.
+- Oxlint: passed without findings.
+- Prettier check: passed.
+- Browser E2E: 10 passed across mobile and desktop Chromium. Covers calculation, saved history after reload, themes/settings, deletion, corrupt/unavailable storage, manifest assets, offline reload.
+- Screenshots of normal desktop and cute/weird mobile themes inspected. Mobile bottom total bar added and E2E rerun successfully.
+- npm dependency audit during installation: 0 vulnerabilities.
+
+Initial environment obstacles: sandbox could not fetch npm packages or launch the test server. Installation and browser tests were run with authorized escalation. The system Node binary lacks built-in TypeScript support; tests use tsx. Playwright's matching Chromium was installed. No tests are skipped.
+
+## Deployment and remaining manual checks
+
+Vercel deployment is intentionally left to the owner, who plans to deploy there. Import the repository using Vite, build `npm run build`, output `dist`, no environment variables. Exact steps are in README.md.
+
+Real iPhone/Android home-screen installation and Vercel-hosted behavior have not been verified. Browser E2E uses Chromium device emulation, not physical devices. Histories are local to each browser/device.
+
+## Useful commands
+
+```sh
+npm ci
+npm run dev
+npm run format:check
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
+
+`npm run test:e2e` owns port 4178 for the duration of its run and does not reuse an existing server. Browser traces and screenshots are ignored under `test-results/`.

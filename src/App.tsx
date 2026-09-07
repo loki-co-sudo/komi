@@ -784,16 +784,13 @@ export default function App() {
           </div>
           <button
             onClick={() =>
-              document
-                .getElementById('receipt')
-                ?.scrollIntoView({
-                  behavior: window.matchMedia(
-                    '(prefers-reduced-motion: reduce)',
-                  ).matches
-                    ? 'instant'
-                    : 'smooth',
-                  block: 'start',
-                })
+              document.getElementById('receipt')?.scrollIntoView({
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+                  .matches
+                  ? 'instant'
+                  : 'smooth',
+                block: 'start',
+              })
             }
           >
             明細を見る <ChevronDown size={16} />
