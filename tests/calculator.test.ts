@@ -94,3 +94,55 @@ test('rejects malformed expressions, negative amounts and invalid rates', () => 
   for (const fee of ['100', '-1', '', '3.555', 'Infinity'])
     assert.throws(() => calculate('100', { ...defaultSettings, fee }))
 })
+
+test('temporary basket mixes chosen amounts and charges card fee once', async () => {
+  const { basketTotal, emptyBasket } = await import('../src/basket.ts')
+  const draft = {
+    ...emptyBasket,
+    items: [
+      {
+        id: 'a',
+        label: '席料',
+        expression: '1000',
+        kind: 'plain' as const,
+        amount: 1000,
+        taxRate: '10',
+      },
+      {
+        id: 'b',
+        label: '飲食',
+        expression: '2000',
+        kind: 'taxed' as const,
+        amount: 2200,
+        taxRate: '10',
+      },
+    ],
+  }
+  assert.equal(basketTotal(draft).total, 3200)
+  assert.equal(basketTotal({ ...draft, payment: 'card' }).total, 3312)
+  assert.equal(
+    basketTotal({ ...draft, payment: 'card', feeMode: 'grossup' }).total,
+    3317,
+  )
+  assert.equal(basketTotal({ ...draft, fee: 'invalid' }).total, 3200)
+  assert.throws(() => basketTotal({ ...draft, payment: 'card', fee: '100' }))
+})
+
+test('temporary basket validates stored data and rejects oversized sums', async () => {
+  const { basketTotal, emptyBasket, validBasket } =
+    await import('../src/basket.ts')
+  assert.ok(validBasket(emptyBasket))
+  assert.equal(validBasket({ ...emptyBasket, items: [{ amount: -1 }] }), false)
+  const item = {
+    id: 'a',
+    label: '',
+    expression: '999999999999',
+    kind: 'plain' as const,
+    amount: 999999999999,
+    taxRate: '0',
+  }
+  assert.throws(
+    () => basketTotal({ ...emptyBasket, items: [item, item] }),
+    /金額が大きすぎます/,
+  )
+})
